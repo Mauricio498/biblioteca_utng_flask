@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Multas y pagos</h1>
+    <p>Retraso: $5 por día hábil con tope de $500. Pérdida: $500.{% if usuario.nivel == 3 %} La condonación es exclusiva del superadministrador.{% endif %}</p>
+  </div>
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input name="buscar" value="{{ buscar }}" placeholder="Buscar por usuario, número de control o título">
+    <select name="todas">
+      <option value="">Solo con saldo pendiente</option>
+      <option value="1" {{ 'selected' if todas }}>Todas (historial)</option>
+    </select>
+    <button class="btn primary" type="submit">Filtrar</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Usuario</th>
+          <th>Material</th>
+          <th>Tipo</th>
+          <th>Monto</th>
+          <th>Pagado</th>
+          <th>Saldo</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in multas %}
+        <tr>
+          <td>M-{{ m.idMulta }}<br><small class="muted">{{ m.fechaGeneracion | fecha }}</small></td>
+          <td>{{ m.usuario }}<br><small class="muted">{{ m.numeroControl }}</small></td>
+          <td>{{ m.titulo }}<br><small class="muted">{{ m.numeroAdquisicion }}</small></td>
+          <td>{{ m.tipo }}{% if m.tipo == 'Retraso' %} ({{ m.diasRetraso }} d){% endif %}</td>
+          <td>{{ m.monto | dinero }}</td>
+          <td>{{ m.pagado | dinero }}{% if m.condonado %}<br><small class="muted">Condonado {{ m.condonado | dinero }}</small>{% endif %}</td>
+          <td><strong>{{ m.saldo | dinero }}</strong></td>
+          <td>
+            {% set clase = {'Pendiente': 'warn', 'PagoParcial': 'warn', 'Pagada': '', 'Condonada': 'neutral'} %}
+            <span class="badge {{ clase.get(m.estado, '') }}">{{ m.estado }}</span>
+          </td>
+          <td>
+            {% if m.estado in ('Pendiente', 'PagoParcial') %}
+            <form class="inline-form" method="post" action="{{ url_for('multas.pagar', id_multa=m.idMulta) }}">
+              {% include "partials/csrf.html" %}
+              <input class="short" name="monto" type="number" min="0.01" step="0.01" max="{{ m.saldo }}" value="{{ m.saldo }}" required>
+              <button class="btn green small" type="submit">Cobrar</button>
+            </form>
+            {% if usuario.nivel == 3 %}
+            <form class="inline-form" method="post" action="{{ url_for('multas.condonar', id_multa=m.idMulta) }}">
+              {% include "partials/csrf.html" %}
+              <input class="short" name="monto" type="number" min="0.01" step="0.01" max="{{ m.saldo }}" value="{{ m.saldo }}" required>
+              <input name="motivo" placeholder="Motivo" required>
+              <button class="btn pale small" type="submit">Condonar</button>
+            </form>
+            {% endif %}
+            {% else %}<span class="muted">Cerrada</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="empty">No hay multas {{ '' if todas else 'pendientes' }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

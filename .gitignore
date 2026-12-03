@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+logs/
+*.log
+*.bak
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

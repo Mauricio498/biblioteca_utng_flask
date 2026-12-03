@@ -1,0 +1,35 @@
+{% set n = usuario.nivel %}
+<aside class="sidebar">
+  {% if n >= 2 %}
+  <div class="side-heading">Panel de gestión<small>Acervo, usuarios y operación diaria</small></div>
+  {% elif n == 1 %}
+  <div class="side-heading">Mi biblioteca<small>Consulta, solicitudes y préstamos</small></div>
+  {% else %}
+  <div class="side-heading">Consulta pública<small>Acceso sin cuenta</small></div>
+  {% endif %}
+  <nav id="mainNav" aria-label="Navegación principal">
+    {% if n >= 2 %}
+    <a class="nav-item {{ 'active' if active_page == 'dashboard' }}" href="{{ url_for('panel.tablero') }}">⌂ <span>Tablero</span></a>
+    {% endif %}
+    <a class="nav-item {{ 'active' if active_page == 'catalog' }}" href="{{ url_for('catalogo.catalogo') }}">▤ <span>Acervo</span></a>
+    {% if n == 1 %}
+    <a class="nav-item {{ 'active' if active_page == 'my_loans' }}" href="{{ url_for('mi_cuenta.mis_prestamos') }}">↻ <span>Mis préstamos</span></a>
+    <a class="nav-item {{ 'active' if active_page == 'requests' }}" href="{{ url_for('adquisiciones.adquisiciones') }}">▧ <span>Recomendar compra</span></a>
+    {% endif %}
+    {% if n >= 2 %}
+    <a class="nav-item {{ 'active' if active_page == 'loans' }}" href="{{ url_for('prestamos.prestamos') }}">↻ <span>Préstamos</span></a>
+    <a class="nav-item {{ 'active' if active_page == 'users' }}" href="{{ url_for('usuarios.usuarios') }}">♙ <span>Usuarios</span></a>
+    <a class="nav-item {{ 'active' if active_page == 'fines' }}" href="{{ url_for('multas.multas') }}">◉ <span>Multas</span></a>
+    {% endif %}
+    {% if n == 3 %}
+    <a class="nav-item {{ 'active' if active_page == 'requests' }}" href="{{ url_for('adquisiciones.adquisiciones') }}">▧ <span>Adquisiciones</span></a>
+    {% endif %}
+    {% if n >= 2 %}
+    <a class="nav-item {{ 'active' if active_page == 'reports' }}" href="{{ url_for('reportes.reportes') }}">▥ <span>Reportes</span></a>
+    {% endif %}
+    {% if n == 0 %}
+    <a class="nav-item" href="{{ url_for('auth.login') }}">→ <span>Iniciar sesión</span></a>
+    {% endif %}
+  </nav>
+  <footer>Biblioteca UTNG<br>Sistema de Gestión Bibliotecaria</footer>
+</aside>

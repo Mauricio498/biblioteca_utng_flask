@@ -1,0 +1,4 @@
+flask
+flask-wtf
+pyodbc
+python-dotenv

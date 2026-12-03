@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Acervo bibliográfico</h1>
+    <p>Consulta de materiales. La clasificación indica dónde está el material en la estantería.</p>
+  </div>
+  {% if usuario.nivel == 3 %}
+  <div class="toolbar">
+    <a class="btn pale" href="{{ url_for('acervo.catalogos') }}">Autores, editoriales y categorías</a>
+    <a class="btn primary" href="{{ url_for('acervo.nuevo') }}">+ Nuevo material</a>
+  </div>
+  {% endif %}
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input name="termino" value="{{ termino }}" placeholder="Buscar por título, ISBN, autor, clasificación o categoría"
+      aria-label="Término de búsqueda">
+    <select name="tipo" aria-label="Tipo de material">
+      <option value="">Todos los tipos</option>
+      {% for t in tipos %}<option {{ 'selected' if tipo==t.nombre }}>{{ t.nombre }}</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">Buscar</button>
+    <a class="btn pale" href="{{ url_for('catalogo.catalogo') }}">Limpiar</a>
+  </form>
+  <div class="section-heading">
+    <h2>Catálogo</h2><span class="muted">{{ materiales|length }} material(es)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Clasificación</th>
+          <th>Título</th>
+          <th>Autor(es)</th>
+          <th>Tipo</th>
+          <th>Editorial</th>
+          <th>Disponibles</th>
+          {% if usuario.nivel >= 2 %}<th>Ejemplares libres</th>{% endif %}
+          {% if usuario.nivel == 1 or usuario.nivel == 3 %}<th>Acción</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in materiales %}
+        <tr>
+          <td><strong>{{ m.clasificacion }}</strong></td>
+          <td>{% if usuario.nivel >= 2 %}<a class="title-link"
+              href="{{ url_for('acervo.detalle', id_material=m.idMaterial) }}">{{ m.titulo }}</a>{% else %}{{ m.titulo
+            }}{% endif %}{% if m.isbn %}
+            <br><small class="muted">ISBN {{ m.isbn }}</small>{% endif %}
+          </td>
+          <td>{{ m.autores or '—' }}</td>
+          <td>{{ m.tipoMaterial }}</td>
+          <td>{{ m.editorial or '—' }}</td>
+          <td>
+            {% if not m.esPrestable %}<span class="badge neutral">Solo consulta en sala</span>
+            {% elif m.ejemplaresDisponibles > 0 %}<span class="badge">{{ m.ejemplaresDisponibles }} / {{
+              m.totalEjemplares }}</span>
+            {% else %}<span class="badge warn">0 / {{ m.totalEjemplares }}</span>{% endif %}
+          </td>
+          {% if usuario.nivel >= 2 %}
+          <td class="wrap"><small>{{ (ejemplares.get(m.idMaterial) or ['—'])|join(', ') }}</small></td>
+          {% endif %}
+          {% if usuario.nivel == 1 %}
+          <td>
+            {% if m.esPrestable and m.ejemplaresDisponibles > 0 %}
+            <form method="post" action="{{ url_for('catalogo.solicitar', id_material=m.idMaterial) }}">
+              {% include "partials/csrf.html" %}
+              <button class="btn primary small" type="submit">Solicitar</button>
+            </form>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          {% elif usuario.nivel == 3 %}
+          <td>
+            <form method="post" action="{{ url_for('catalogo.baja', id_material=m.idMaterial) }}"
+              data-confirm="¿Dar de baja «{{ m.titulo }}» y todos sus ejemplares?">
+              {% include "partials/csrf.html" %}
+              <button class="btn danger small" type="submit">Dar de baja</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty">No se encontraron materiales.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if usuario.nivel == 1 %}
+  <p class="muted">La solicitud no aparta el material: recógelo en la biblioteca dentro de los siguientes 15 días.</p>
+  {% elif usuario.nivel == 0 %}
+  <p class="muted">Para solicitar préstamos inicia sesión con tu número de control.</p>
+  {% endif %}
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

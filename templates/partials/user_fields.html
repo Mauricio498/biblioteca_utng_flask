@@ -1,0 +1,21 @@
+<div class="two-col">
+  <div class="field"><label for="numeroControl">Número de control / empleado *</label>
+    <input id="numeroControl" name="numeroControl" value="{{ datos.numeroControl or '' }}" required
+      {{ 'readonly' if datos.idUsuario }}></div>
+  <div class="field"><label for="nombre">Nombre completo *</label>
+    <input id="nombre" name="nombre" value="{{ datos.nombre or '' }}" required></div>
+  <div class="field"><label for="correo">Correo electrónico</label>
+    <input id="correo" name="correo" type="email" value="{{ datos.correo or '' }}"></div>
+  <div class="field"><label for="telefono">Teléfono</label>
+    <input id="telefono" name="telefono" value="{{ datos.telefono or '' }}" placeholder="Correo o teléfono, al menos uno"></div>
+  <div class="field"><label for="idRol">Rol *</label>
+    <select id="idRol" name="idRol" required>
+      <option value="">Seleccionar</option>
+      {% for r in roles %}<option value="{{ r.idRol }}" {{ 'selected' if datos.idRol == r.idRol }}>{{ r.nombre }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="idArea">Área académica (estudiantes y profesores)</label>
+    <select id="idArea" name="idArea">
+      <option value="">Sin área (personal de biblioteca)</option>
+      {% for a in areas %}<option value="{{ a.idArea }}" {{ 'selected' if datos.idArea == a.idArea }}>{{ a.nombre }}</option>{% endfor %}
+    </select></div>
+</div>

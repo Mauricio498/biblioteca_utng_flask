@@ -1,0 +1,95 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Mis préstamos</h1>
+    <p>Tienes {{ ocupacion.enPoder }} material(es) en préstamo y {{ ocupacion.solicitudes }} solicitud(es) registrada(s),
+      de un máximo de {{ ocupacion.maximo }}.</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('catalogo.catalogo') }}">Buscar en el acervo</a>
+</div>
+
+{% if bloqueo %}
+<div class="notice error">No puedes solicitar préstamos por ahora: {{ bloqueo }}</div>
+{% endif %}
+
+<section class="card">
+  <h2>Mis solicitudes</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Folio</th><th>Material</th><th>Clasificación</th><th>Solicitada</th><th>Recoger antes del</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for s in solicitudes %}
+        <tr>
+          <td>S-{{ s.idSolicitudPrestamo }}</td>
+          <td>{{ s.titulo }}</td>
+          <td>{{ s.clasificacion }}</td>
+          <td>{{ s.fechaSolicitud | fecha }}</td>
+          <td>{{ s.fechaExpiracion | fecha }}</td>
+          <td>
+            {% set clase = {'Registrada': 'warn', 'Atendida': '', 'Rechazada': 'danger', 'Cancelada': 'neutral', 'Expirada': 'neutral'} %}
+            <span class="badge {{ clase.get(s.estado, '') }}">{{ s.estado }}</span>
+            {% if s.motivoRechazo %}<br><small class="muted">{{ s.motivoRechazo }}</small>{% endif %}
+          </td>
+          <td>
+            {% if s.estado == 'Registrada' %}
+            <form method="post" action="{{ url_for('mi_cuenta.cancelar', id_solicitud=s.idSolicitudPrestamo) }}"
+              data-confirm="¿Cancelar la solicitud de «{{ s.titulo }}»?">
+              {% include "partials/csrf.html" %}
+              <button class="btn pale small" type="submit">Cancelar</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="empty">Aún no has solicitado materiales.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Mis préstamos</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Material</th><th>Ejemplar</th><th>Prestado</th><th>Fecha límite</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for p in prestamos %}
+        <tr>
+          <td>{{ p.titulo }}</td>
+          <td>{{ p.numeroAdquisicion }}</td>
+          <td>{{ p.fechaPrestamo | fecha }}</td>
+          <td>{{ p.fechaLimite | fecha }}</td>
+          <td>
+            {% if p.estadoDetalle == 'Prestado' and p.diasRetraso > 0 %}<span class="badge danger">Vencido · {{ p.diasRetraso }} día(s)</span>
+            {% elif p.estadoDetalle == 'Prestado' %}<span class="badge warn">En préstamo</span>
+            {% elif p.estadoDetalle == 'Devuelto' %}<span class="badge">Devuelto {{ p.fechaDevolucion | fecha }}</span>
+            {% else %}<span class="badge neutral">{{ p.estadoDetalle }}</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="empty">No tienes préstamos.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Mis multas</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Folio</th><th>Material</th><th>Tipo</th><th>Monto</th><th>Saldo</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for m in multas %}
+        <tr>
+          <td>M-{{ m.idMulta }}</td>
+          <td>{{ m.titulo }}</td>
+          <td>{{ m.tipo }}{% if m.tipo == 'Retraso' %} ({{ m.diasRetraso }} días hábiles){% endif %}</td>
+          <td>{{ m.monto | dinero }}</td>
+          <td><strong>{{ m.saldo | dinero }}</strong></td>
+          <td><span class="badge {{ 'warn' if m.estado in ('Pendiente', 'PagoParcial') else '' }}">{{ m.estado }}</span></td>
+        </tr>
+        {% else %}<tr><td colspan="6" class="empty">No tienes multas.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Las multas se pagan en el mostrador de la biblioteca.</p>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

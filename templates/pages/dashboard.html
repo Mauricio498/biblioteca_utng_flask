@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Tablero</h1>
+    <p>Situación actual de la biblioteca.</p>
+  </div>
+</div>
+<div class="stats-grid">
+  <a class="stat-card" href="{{ url_for('prestamos.prestamos') }}">
+    <div class="stat-top"><span>Solicitudes por atender</span><span class="stat-icon">✉</span></div>
+    <div class="stat-value">{{ datos.solicitudesPorAtender }}</div>
+  </a>
+  <a class="stat-card" href="{{ url_for('prestamos.prestamos') }}">
+    <div class="stat-top"><span>Préstamos activos</span><span class="stat-icon">↻</span></div>
+    <div class="stat-value">{{ datos.prestamosActivos }}</div>
+  </a>
+  <a class="stat-card" href="{{ url_for('prestamos.prestamos') }}">
+    <div class="stat-top"><span>Vencen hoy / vencidos</span><span class="stat-icon">!</span></div>
+    <div class="stat-value">{{ datos.prestamosVencenHoy }} / <span class="text-danger">{{ datos.prestamosVencidos }}</span></div>
+  </a>
+  <a class="stat-card" href="{{ url_for('multas.multas') }}">
+    <div class="stat-top"><span>Multas por cobrar</span><span class="stat-icon">◉</span></div>
+    <div class="stat-value">{{ datos.saldoMultasPendientes | dinero }}</div>
+  </a>
+  <a class="stat-card" href="{{ url_for('catalogo.catalogo') }}">
+    <div class="stat-top"><span>Ejemplares disponibles</span><span class="stat-icon">✓</span></div>
+    <div class="stat-value">{{ datos.ejemplaresDisponibles }}</div>
+  </a>
+  {% if usuario.nivel == 3 %}
+  <a class="stat-card" href="{{ url_for('adquisiciones.adquisiciones') }}">
+    <div class="stat-top"><span>Recomendaciones de compra</span><span class="stat-icon">▧</span></div>
+    <div class="stat-value">{{ datos.adquisicionesPendientes }}</div>
+  </a>
+  {% endif %}
+</div>
+<section class="card">
+  <div class="section-heading">
+    <h2>Accesos rápidos</h2>
+  </div>
+  <div class="quick-links">
+    <a class="quick-link" href="{{ url_for('prestamos.prestamos') }}">Registrar préstamo o devolución</a>
+    <a class="quick-link" href="{{ url_for('usuarios.usuarios') }}">Dar de alta un usuario</a>
+    <a class="quick-link" href="{{ url_for('multas.multas') }}">Cobrar multas</a>
+    <a class="quick-link" href="{{ url_for('reportes.reportes') }}">Ver estadísticas</a>
+  </div>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

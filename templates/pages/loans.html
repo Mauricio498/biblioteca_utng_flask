@@ -1,0 +1,151 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Préstamos y devoluciones</h1>
+    <p>La solicitud se convierte en préstamo cuando el usuario recoge el material en mostrador.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-heading">
+    <h2>Solicitudes por atender</h2><span class="muted">{{ solicitudes|length }} registrada(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Solicitante</th>
+          <th>Material</th>
+          <th>Disponibles</th>
+          <th>Solicitada</th>
+          <th>Expira</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in solicitudes %}
+        <tr>
+          <td>S-{{ s.idSolicitudPrestamo }}</td>
+          <td>{{ s.usuario }}<br><small class="muted">{{ s.numeroControl }} · {{ s.rol }}</small></td>
+          <td>{{ s.titulo }}<br><small class="muted">{{ s.clasificacion }}</small></td>
+          <td>{{ s.ejemplaresDisponibles }}</td>
+          <td>{{ s.fechaSolicitud | fecha }}</td>
+          <td>{{ s.fechaExpiracion | fecha }}</td>
+          <td>
+            <a class="btn green small" href="{{ url_for('prestamos.prestamos', solicitud=s.idSolicitudPrestamo) }}#registrar">Entregar</a>
+            <form class="inline-form" method="post"
+              action="{{ url_for('prestamos.rechazar', id_solicitud=s.idSolicitudPrestamo) }}">
+              {% include "partials/csrf.html" %}
+              <input name="motivo" placeholder="Motivo del rechazo" required>
+              <button class="btn pale small" type="submit">Rechazar</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">No hay solicitudes pendientes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="two-col">
+  <section class="card" id="registrar">
+    <h2>Registrar préstamo en mostrador</h2>
+    {% if atendiendo %}
+    <div class="notice">
+      Atendiendo la solicitud <strong>S-{{ atendiendo.idSolicitudPrestamo }}</strong>:
+      {{ atendiendo.titulo }} para {{ atendiendo.usuario }}.
+      Ejemplares libres: <strong>{{ sugeridos|join(', ') or 'ninguno' }}</strong>.
+      <a href="{{ url_for('prestamos.prestamos') }}">Cancelar</a>
+    </div>
+    {% endif %}
+    <form action="{{ url_for('prestamos.registrar') }}" method="post" data-validate-form>
+      {% include "partials/csrf.html" %}
+      {% if atendiendo %}<input type="hidden" name="idSolicitud" value="{{ atendiendo.idSolicitudPrestamo }}">{% endif %}
+      <div class="field"><label for="numeroControl">Número de control del usuario *</label>
+        <input id="numeroControl" name="numeroControl" required
+          value="{{ atendiendo.numeroControl if atendiendo else '' }}" {{ 'readonly' if atendiendo }}>
+      </div>
+      <div class="field"><label for="ejemplares">Etiqueta(s) de ejemplar *</label>
+        <input id="ejemplares" name="ejemplares" required placeholder="ADQ-001-1, ADQ-007-2"
+          value="{{ sugeridos[0] if sugeridos else '' }}">
+        <small class="muted">Separa con comas si son varios. Las etiquetas libres aparecen en Acervo.</small>
+      </div>
+      <button class="btn primary" type="submit">Registrar préstamo</button>
+      <p class="muted">La fecha límite se calcula sola según el rol (días hábiles o meses para estadía).</p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Registrar devolución</h2>
+    <form action="{{ url_for('prestamos.devolver') }}" method="post" data-validate-form>
+      {% include "partials/csrf.html" %}
+      <div class="field"><label for="numeroAdquisicion">Etiqueta del ejemplar *</label>
+        <input id="numeroAdquisicion" name="numeroAdquisicion" required placeholder="ADQ-001-1"></div>
+      <label class="check"><input type="checkbox" name="danado" value="1"> Se devuelve dañado (pasa a reparación)</label>
+      <div class="toolbar"><button class="btn primary" type="submit">Registrar devolución</button></div>
+      <p class="muted">Si hay retraso se genera la multa: $5 por día hábil, con tope de $500.</p>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="section-heading">
+    <h2>Préstamos activos</h2><span class="muted">{{ activos|length }} ejemplar(es) prestado(s)</span>
+  </div>
+  <form class="toolbar" method="get">
+    <input name="buscar" value="{{ buscar }}" placeholder="Buscar por usuario, número de control, título o etiqueta">
+    <button class="btn primary" type="submit">Buscar</button>
+    <a class="btn pale" href="{{ url_for('prestamos.prestamos') }}">Limpiar</a>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Préstamo</th>
+          <th>Usuario</th>
+          <th>Material</th>
+          <th>Ejemplar</th>
+          <th>Prestado</th>
+          <th>Fecha límite</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in activos %}
+        <tr>
+          <td>P-{{ p.idPrestamo }}</td>
+          <td>{{ p.usuario }}<br><small class="muted">{{ p.numeroControl }}</small></td>
+          <td>{{ p.titulo }}</td>
+          <td>{{ p.numeroAdquisicion }}</td>
+          <td>{{ p.fechaPrestamo | fecha }}</td>
+          <td>{{ p.fechaLimite | fecha }}</td>
+          <td>
+            {% if p.diasRetraso > 0 %}<span class="badge danger">{{ p.diasRetraso }} día(s) de retraso</span>
+            {% else %}<span class="badge">En tiempo</span>{% endif %}
+          </td>
+          <td>
+            <form class="inline-form" method="post" action="{{ url_for('prestamos.devolver') }}">
+              {% include "partials/csrf.html" %}
+              <input type="hidden" name="numeroAdquisicion" value="{{ p.numeroAdquisicion }}">
+              <button class="btn green small" type="submit">Devolver</button>
+            </form>
+            <form class="inline-form" method="post" action="{{ url_for('prestamos.perdida') }}"
+              data-confirm="¿Declarar perdido el ejemplar {{ p.numeroAdquisicion }}? Se genera una multa de $500.">
+              {% include "partials/csrf.html" %}
+              <input type="hidden" name="numeroAdquisicion" value="{{ p.numeroAdquisicion }}">
+              <button class="btn danger small" type="submit">Pérdida</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">No hay préstamos activos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

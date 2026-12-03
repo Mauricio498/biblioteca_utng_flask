@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Editar usuario</h1>
+    <p>Modifica los datos solo con el consentimiento del usuario.</p>
+  </div>
+  <a class="btn pale" href="{{ url_for('usuarios.usuarios') }}">← Volver</a>
+</div>
+<section class="card">
+  <form method="post" data-validate-form>
+    {% include "partials/csrf.html" %}
+    {% set datos = cuenta %}{% include "partials/user_fields.html" %}
+    <button class="btn primary" type="submit">Guardar cambios</button>
+  </form>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

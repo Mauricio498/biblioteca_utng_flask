@@ -1,0 +1,92 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+{% set es_super = usuario.nivel == 3 %}
+<div class="page-title">
+  <div>
+    <h1>{{ m.titulo }}</h1>
+    <p>{{ m.autores or 'Sin autor registrado' }}{% if m.editorial %} · {{ m.editorial }}{% endif %}{% if m.anioPublicacion %} · {{ m.anioPublicacion }}{% endif %}</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn pale" href="{{ url_for('catalogo.catalogo') }}">← Acervo</a>
+    {% if es_super and m.estado == 'Activo' %}
+    <a class="btn primary" href="{{ url_for('acervo.editar', id_material=m.idMaterial) }}">Editar datos</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if m.estado != 'Activo' %}<div class="notice error">Este material está dado de baja.</div>{% endif %}
+
+<section class="card">
+  <div class="detail-grid">
+    <div><small class="muted">Clasificación</small><strong>{{ m.clasificacion }}</strong></div>
+    <div><small class="muted">Tipo</small><strong>{{ m.tipoMaterial }}{{ ' (solo sala)' if not m.esPrestable }}</strong></div>
+    <div><small class="muted">Categoría</small><strong>{{ m.categoria }}</strong></div>
+    <div><small class="muted">ISBN</small><strong>{{ m.isbn or '—' }}</strong></div>
+    <div><small class="muted">Edición</small><strong>{{ m.edicion or '—' }}</strong></div>
+    <div><small class="muted">Ejemplares disponibles</small><strong>{{ m.ejemplaresDisponibles }} de {{ m.totalEjemplares }}</strong></div>
+  </div>
+  {% if m.descripcion %}<p>{{ m.descripcion }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <div class="section-heading"><h2>Ejemplares</h2><span class="muted">{{ ejemplares|length }} registrado(s)</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Etiqueta</th><th>Ubicación</th><th>Ingreso</th><th>Estado</th>{% if es_super %}<th>Cambiar estado</th>{% endif %}</tr></thead>
+      <tbody>
+        {% set clase = {'Disponible': '', 'Prestado': 'warn', 'EnReparacion': 'warn', 'Perdido': 'danger', 'Baja': 'neutral'} %}
+        {% for e in ejemplares %}
+        <tr>
+          <td><strong>{{ e.numeroAdquisicion }}</strong></td>
+          <td>{{ e.ubicacion or '—' }}</td>
+          <td>{{ e.fechaIngreso | fecha }}</td>
+          <td><span class="badge {{ clase.get(e.estado, '') }}">{{ {'EnReparacion': 'En reparación'}.get(e.estado, e.estado) }}</span></td>
+          {% if es_super %}
+          <td>
+            {% if e.estado not in ('Prestado', 'Baja') %}
+            <form class="inline-form" method="post" action="{{ url_for('acervo.estado_ejemplar', id_ejemplar=e.idEjemplar) }}"
+              data-confirm="¿Cambiar el estado del ejemplar {{ e.numeroAdquisicion }}? La baja es definitiva.">
+              {% include "partials/csrf.html" %}
+              <select name="estado">
+                {% for s in estados if s != e.estado %}<option value="{{ s }}">{{ {'EnReparacion': 'En reparación'}.get(s, s) }}</option>{% endfor %}
+              </select>
+              <button class="btn pale small" type="submit">Aplicar</button>
+            </form>
+            {% elif e.estado == 'Prestado' %}<span class="muted">Regístralo en Préstamos</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}<tr><td colspan="5" class="empty">Este material no tiene ejemplares; no se puede prestar.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if es_super and m.estado == 'Activo' %}
+<section class="card">
+  <h2>Agregar ejemplares</h2>
+  <form method="post" action="{{ url_for('acervo.agregar_ejemplares', id_material=m.idMaterial) }}" data-validate-form>
+    {% include "partials/csrf.html" %}
+    {% set requerido = true %}{% include "partials/acquisition_fields.html" %}
+    <button class="btn primary" type="submit">Registrar ejemplares</button>
+  </form>
+</section>
+{% endif %}
+
+{% if adquisiciones %}
+<section class="card">
+  <h2>Historial de adquisiciones</h2>
+  <div class="table-wrap">
+    <table class="compact">
+      <thead><tr><th>Fecha</th><th>Forma</th><th>Proveedor</th><th>Cantidad</th><th>Costo</th><th>Registró</th></tr></thead>
+      <tbody>
+        {% for a in adquisiciones %}
+        <tr><td>{{ a.fechaAdquisicion | fecha }}</td><td>{{ {'Donacion': 'Donación'}.get(a.tipo, a.tipo) }}</td>
+          <td>{{ a.proveedor or '—' }}</td><td>{{ a.cantidad }}</td><td>{{ a.costoTotal | dinero }}</td><td>{{ a.registro }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% include "partials/app_shell_end.html" %}{% endblock %}

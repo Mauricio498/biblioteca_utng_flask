@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Autores, editoriales y categorías</h1>
+    <p>También se crean solos al registrar un material. Aquí puedes agregarlos o corregir nombres.</p>
+  </div>
+  <a class="btn pale" href="{{ url_for('catalogo.catalogo') }}">← Acervo</a>
+</div>
+<div class="tabs">
+  {% for k, c in catalogos.items() %}
+  <a class="tab {{ 'active' if k == clave }}" href="{{ url_for('acervo.catalogos', clave=k) }}">{{ c.titulo }}</a>
+  {% endfor %}
+</div>
+<section class="card">
+  <form class="toolbar" method="post" action="{{ url_for('acervo.agregar_catalogo', clave=clave) }}" data-validate-form>
+    {% include "partials/csrf.html" %}
+    <input name="nombre" maxlength="150" placeholder="Nombre nuevo" required>
+    <button class="btn primary" type="submit">Agregar</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nombre</th><th>Materiales que lo usan</th><th>Corregir nombre</th></tr></thead>
+      <tbody>
+        {% for r in registros %}
+        <tr>
+          <td>{{ r.nombre }}</td>
+          <td>{{ r.usos }}</td>
+          <td>
+            <form class="inline-form" method="post" action="{{ url_for('acervo.renombrar_catalogo', clave=clave, id_registro=r.id) }}">
+              {% include "partials/csrf.html" %}
+              <input name="nombre" maxlength="150" value="{{ r.nombre }}" required>
+              <button class="btn pale small" type="submit">Guardar</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="3" class="empty">Sin registros.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}

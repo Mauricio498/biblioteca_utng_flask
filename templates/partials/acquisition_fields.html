@@ -1,0 +1,28 @@
+{# Campos para registrar ejemplares (SP_RegistrarAdquisicion). Usa v si existe para conservar lo capturado. #}
+{% set v = v if v is defined else {} %}
+<div class="two-col">
+  <div class="field"><label for="etiquetas">Etiqueta(s) de ejemplar</label>
+    <input id="etiquetas" name="etiquetas" value="{{ v.etiquetas or (siguiente if siguiente is defined else '') }}"
+      placeholder="ADQ-020-1, ADQ-020-2" {{ 'required' if requerido is defined and requerido }}>
+    <small class="muted">Separa con comas; se crea un ejemplar por etiqueta.</small></div>
+  <div class="field"><label for="ubicacion">Ubicación</label>
+    <input id="ubicacion" name="ubicacion" maxlength="100" value="{{ v.ubicacion }}" placeholder="Estante A-3"></div>
+  <div class="field"><label for="tipo">Forma de adquisición</label>
+    <select id="tipo" name="tipo">
+      {% for t in tipos_adquisicion %}
+      <option value="{{ t }}" {{ 'selected' if v.tipo == t }}>{{ {'Donacion': 'Donación'}.get(t, t) }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="field"><label for="proveedor">Proveedor o donante</label>
+    <input id="proveedor" name="proveedor" maxlength="150" value="{{ v.proveedor }}"></div>
+  <div class="field"><label for="costo">Costo total</label>
+    <input id="costo" name="costo" type="number" min="0" step="0.01" value="{{ v.costo or '0' }}"></div>
+  <div class="field"><label for="idSolicitud">Atiende la recomendación de compra</label>
+    <select id="idSolicitud" name="idSolicitud">
+      <option value="">Ninguna</option>
+      {% for a in aceptadas %}
+      <option value="{{ a.idSolicitudAdquisicion }}" {{ 'selected' if v.idSolicitud == a.idSolicitudAdquisicion|string }}>
+        {{ a.titulo }}{{ ' · ' ~ a.autor if a.autor }}</option>
+      {% endfor %}
+    </select></div>
+</div>

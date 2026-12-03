@@ -1,0 +1,13 @@
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><img src="{{ url_for('static', filename='img/logo-128.png') }}" alt=""><span>Biblioteca
+        UTNG</span></div>
+    <div class="userbox">
+      <div><strong>{{ usuario.nombre }}</strong><small>{{ usuario.rol }}{% if usuario.numeroControl %} · {{ usuario.numeroControl }}{% endif %}</small></div>
+      {% if usuario.idUsuario %}<a class="btn outline light" href="{{ url_for('auth.cambiar_password') }}">Contraseña</a>{% endif %}
+      <a class="btn outline light" href="{{ url_for('auth.salir') }}">Salir</a>
+    </div>
+  </header>
+  {% include "partials/sidebar.html" %}
+  <main class="content">
+    {% include "partials/flash_messages.html" %}

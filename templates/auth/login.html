@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="login-screen">
+  <form class="login-card" action="{{ url_for('auth.entrar') }}" method="post" data-validate-form>
+    {% include "partials/csrf.html" %}
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logotipo Biblioteca UTNG" class="login-logo">
+    <h1>Biblioteca UTNG</h1>
+    <p class="muted centered">Sistema de Gestión Bibliotecaria</p>
+    {% include "partials/flash_messages.html" %}
+    <label for="numeroControl">Número de control o de empleado</label>
+    <input id="numeroControl" name="numeroControl" placeholder="Matrícula o número de empleado" autocomplete="username" required autofocus>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary full" type="submit">Entrar</button>
+    <p class="signup muted centered">¿Olvidaste tu contraseña? Acude al mostrador de la biblioteca para restablecerla.</p>
+    <div class="login-separator"></div>
+    <a class="btn pale full" href="{{ url_for('auth.invitado') }}">Entrar sin cuenta</a>
+    <small class="muted centered">Como invitado solo puedes consultar el acervo.</small>
+  </form>
+</section>
+{% endblock %}

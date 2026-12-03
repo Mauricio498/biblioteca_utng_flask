@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="login-screen"><div class="login-card">
+  <h1>Sin conexión a la base de datos</h1>
+  <p class="muted centered">Revisa que SQL Server esté encendido e intenta de nuevo.</p>
+  <a class="btn primary full" href="{{ url_for('auth.login') }}">Volver al inicio</a>
+</div></section>
+{% endblock %}

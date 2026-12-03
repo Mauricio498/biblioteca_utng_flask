@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="login-screen"><div class="login-card">
+  <h1>Página no encontrada</h1>
+  <p class="muted centered">La dirección no existe o no tienes acceso.</p>
+  <a class="btn primary full" href="{{ url_for('auth.inicio_por_rol') }}">Volver</a>
+</div></section>
+{% endblock %}

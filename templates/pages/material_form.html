@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>{{ 'Editar material' if material else 'Nuevo material' }}</h1>
+    <p>Si el autor, la editorial o la categoría no existen, se dan de alta automáticamente al guardar.</p>
+  </div>
+  <a class="btn pale"
+    href="{{ url_for('acervo.detalle', id_material=material.idMaterial) if material else url_for('catalogo.catalogo') }}">←
+    Volver</a>
+</div>
+
+{% if solicitud %}
+<div class="notice">Dando de alta la recomendación de compra <strong>«{{ solicitud.titulo }}»</strong>.
+  Al registrar los ejemplares, la solicitud quedará como <strong>Adquirida</strong>.</div>
+{% endif %}
+
+<form method="post" data-validate-form>
+  {% include "partials/csrf.html" %}
+  <section class="card">
+    <h2>Datos del material</h2>
+    <div class="field"><label for="titulo">Título *</label>
+      <input id="titulo" name="titulo" maxlength="300" value="{{ v.titulo }}" required>
+    </div>
+    <div class="two-col">
+      <div class="field"><label for="idTipoMaterial">Tipo de material *</label>
+        <select id="idTipoMaterial" name="idTipoMaterial" required>
+          <option value="">Seleccionar</option>
+          {% for t in tipos %}
+          <option value="{{ t.idTipoMaterial }}" {{ 'selected' if v.idTipoMaterial==t.idTipoMaterial|string }}>
+            {{ t.nombre }}{{ ' (solo consulta en sala)' if not t.esPrestable }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field"><label for="clasificacion">Clasificación (ubicación en estantería) *</label>
+        <input id="clasificacion" name="clasificacion" maxlength="60" value="{{ v.clasificacion }}"
+          placeholder="QA76.76 M37" required>
+      </div>
+      <div class="field"><label for="categoria">Categoría *</label>
+        <input id="categoria" name="categoria" list="lista-categorias" maxlength="100" value="{{ v.categoria }}"
+          required>
+        <datalist id="lista-categorias">{% for n in categorias %}<option value="{{ n }}">{% endfor %}</datalist>
+      </div>
+      <div class="field"><label for="editorial">Editorial</label>
+        <input id="editorial" name="editorial" list="lista-editoriales" maxlength="150" value="{{ v.editorial }}">
+        <datalist id="lista-editoriales">{% for n in editoriales %}<option value="{{ n }}">{% endfor %}</datalist>
+      </div>
+      <div class="field"><label for="isbn">ISBN</label>
+        <input id="isbn" name="isbn" maxlength="20" value="{{ v.isbn }}">
+      </div>
+      <div class="field"><label for="anio">Año de publicación</label>
+        <input id="anio" name="anio" type="number" min="1500" max="2100" value="{{ v.anio }}">
+      </div>
+      <div class="field"><label for="edicion">Edición</label>
+        <input id="edicion" name="edicion" maxlength="30" value="{{ v.edicion }}" placeholder="3a. edición">
+      </div>
+    </div>
+    <div class="field"><label for="autores">Autor(es)</label>
+      <input id="autores" name="autores" list="lista-autores" value="{{ v.autores }}"
+        placeholder="Separa con comas: Robert C. Martin, Martin Fowler">
+      <datalist id="lista-autores">{% for n in autores %}<option value="{{ n }}">{% endfor %}</datalist>
+      <small class="muted">Escribe el nombre completo; si ya existe, se usa el registrado.</small>
+    </div>
+    <div class="field"><label for="descripcion">Descripción</label>
+      <textarea id="descripcion" name="descripcion" maxlength="1000">{{ v.descripcion }}</textarea>
+    </div>
+  </section>
+
+  {% if not material %}
+  <section class="card">
+    <h2>Ejemplares iniciales</h2>
+    <p class="muted">Cada etiqueta es una copia física. Puedes dejarlo vacío y agregarlos después desde el detalle.</p>
+    {% include "partials/acquisition_fields.html" %}
+  </section>
+  {% endif %}
+
+  <div class="toolbar">
+    <button class="btn primary" type="submit">{{ 'Guardar cambios' if material else 'Registrar material' }}</button>
+  </div>
+</form>
+{% include "partials/app_shell_end.html" %}{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+<div class="page-title">
+  <div>
+    <h1>Reportes y estadísticas</h1>
+    <p>Del {{ desde | fecha }} al {{ hasta | fecha }}.</p>
+  </div>
+</div>
+<section class="card">
+  <form class="filters-row" method="get" data-validate-form>
+    <div class="field"><label for="fromDate">Desde</label><input id="fromDate" name="desde" type="date" value="{{ desde.isoformat() }}" required></div>
+    <div class="field"><label for="toDate">Hasta</label><input id="toDate" name="hasta" type="date" value="{{ hasta.isoformat() }}" required></div>
+    <div class="field"><label for="periodo">Agrupar por</label>
+      <select id="periodo" name="periodo">
+        {% for p in periodos %}<option value="{{ p }}" {{ 'selected' if p == periodo }}>{{ {'Dia': 'Día', 'Semana': 'Semana', 'Mes': 'Mes'}[p] }}</option>{% endfor %}
+      </select></div>
+    <button class="btn primary" type="submit">Consultar</button>
+  </form>
+</section>
+
+<div class="stats-grid">
+  <article class="stat-card"><div class="stat-top"><span>Accesos</span><span class="stat-icon">→</span></div><div class="stat-value">{{ resumen.accesos }}</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Búsquedas</span><span class="stat-icon">⌕</span></div><div class="stat-value">{{ resumen.busquedas }}</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Préstamos / devoluciones</span><span class="stat-icon">↻</span></div><div class="stat-value">{{ resumen.prestamos }} / {{ resumen.devoluciones }}</div></article>
+  <article class="stat-card"><div class="stat-top"><span>Multas cobradas</span><span class="stat-icon">◉</span></div><div class="stat-value">{{ resumen.montoCobrado | dinero }}</div></article>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Accesos por {{ {'Dia': 'día', 'Semana': 'semana', 'Mes': 'mes'}[periodo] }}</h2>
+    <p class="muted"><span class="dot navy"></span> Con cuenta <span class="dot teal"></span> Invitados</p>
+    {% for a in accesos %}
+    <div class="bar-row">
+      <span class="bar-label">{{ a.periodo | fecha }}</span>
+      <div class="bar-track">
+        <div class="bar navy" style="width: {{ (a.conCuenta / max_accesos * 100)|round(1) }}%"></div>
+        <div class="bar teal" style="width: {{ (a.invitados / max_accesos * 100)|round(1) }}%"></div>
+      </div>
+      <span class="bar-value">{{ a.conCuenta + a.invitados }}</span>
+    </div>
+    {% else %}<p class="empty">Sin accesos en el rango.</p>{% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Términos más buscados</h2>
+    {% for t in terminos %}
+    <div class="bar-row">
+      <span class="bar-label">{{ t.termino }}</span>
+      <div class="bar-track"><div class="bar teal" style="width: {{ (t.veces / max_terminos * 100)|round(1) }}%"></div></div>
+      <span class="bar-value">{{ t.veces }}</span>
+    </div>
+    {% else %}<p class="empty">Sin búsquedas en el rango.</p>{% endfor %}
+  </section>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Materiales más prestados</h2>
+    <div class="table-wrap">
+      <table class="compact">
+        <thead><tr><th>Título</th><th>Clasificación</th><th>Veces</th></tr></thead>
+        <tbody>
+          {% for m in mas_prestados %}
+          <tr><td>{{ m.titulo }}</td><td>{{ m.clasificacion }}</td><td>{{ m.vecesPrestado }}</td></tr>
+          {% else %}<tr><td colspan="3" class="empty">Sin préstamos en el rango.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Acervo por tipo (hoy)</h2>
+    <div class="table-wrap">
+      <table class="compact">
+        <thead><tr><th>Tipo</th><th>Materiales</th><th>Ejemplares</th><th>Disponibles</th><th>Prestados</th></tr></thead>
+        <tbody>
+          {% for a in acervo %}
+          <tr><td>{{ a.tipo }}</td><td>{{ a.materiales }}</td><td>{{ a.ejemplares }}</td><td>{{ a.disponibles or 0 }}</td><td>{{ a.prestados or 0 }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% include "partials/app_shell_end.html" %}{% endblock %}

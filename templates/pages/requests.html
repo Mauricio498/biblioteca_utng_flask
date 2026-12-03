@@ -1,0 +1,94 @@
+{% extends "base.html" %}{% block body %}{% include "partials/app_shell_start.html" %}
+{% set clase = {'Pendiente': 'warn', 'Aceptada': '', 'Rechazada': 'danger', 'Adquirida': 'neutral'} %}
+<div class="page-title">
+  <div>
+    {% if usuario.nivel == 3 %}
+    <h1>Solicitudes de adquisición</h1>
+    <p>Recomendaciones de compra de estudiantes y profesores.</p>
+    {% else %}
+    <h1>Recomendar una compra</h1>
+    <p>Sugiere materiales que la biblioteca debería adquirir. El superadministrador revisa cada solicitud.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if usuario.nivel == 1 %}
+<section class="card">
+  <h2>Nueva recomendación</h2>
+  <form action="{{ url_for('adquisiciones.solicitar') }}" method="post" data-validate-form>
+    {% include "partials/csrf.html" %}
+    <div class="two-col">
+      <div class="field"><label for="titulo">Título *</label><input id="titulo" name="titulo" required></div>
+      <div class="field"><label for="autor">Autor</label><input id="autor" name="autor"></div>
+      <div class="field"><label for="editorial">Editorial</label><input id="editorial" name="editorial"></div>
+    </div>
+    <div class="field"><label for="justificacion">¿Para qué se necesita? *</label>
+      <textarea id="justificacion" name="justificacion" required></textarea>
+    </div>
+    <button class="btn primary" type="submit">Enviar recomendación</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="section-heading">
+    <h2>{{ 'Solicitudes recibidas' if usuario.nivel == 3 else 'Mis recomendaciones' }}</h2>
+    {% if usuario.nivel == 3 %}
+    <form class="inline-form" method="get">
+      <select name="estado" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for e in ('Pendiente', 'Aceptada', 'Rechazada', 'Adquirida') %}
+        <option {{ 'selected' if estado==e }}>{{ e }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          {% if usuario.nivel == 3 %}<th>Solicitante</th>{% endif %}
+          <th>Título</th>
+          <th>Justificación</th>
+          <th>Estado</th>
+          <th>{{ 'Responder' if usuario.nivel == 3 else 'Respuesta' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in solicitudes %}
+        <tr>
+          <td>{{ s.fechaSolicitud | fecha }}</td>
+          {% if usuario.nivel == 3 %}<td>{{ s.usuario }}<br><small class="muted">{{ s.numeroControl }} · {{ s.rol
+              }}</small></td>{% endif %}
+          <td>{{ s.titulo }}<br><small class="muted">{{ s.autor or '' }}{% if s.editorial %} · {{ s.editorial }}{% endif
+              %}</small></td>
+          <td class="wrap">{{ s.justificacion }}</td>
+          <td><span class="badge {{ clase.get(s.estado, '') }}">{{ s.estado }}</span></td>
+          <td class="wrap">
+            {% if usuario.nivel == 3 and s.estado == 'Pendiente' %}
+            <form class="inline-form" method="post"
+              action="{{ url_for('adquisiciones.responder', id_solicitud=s.idSolicitudAdquisicion) }}">
+              {% include "partials/csrf.html" %}
+              <input name="respuesta" placeholder="Respuesta (obligatoria al rechazar)">
+              <button class="btn green small" name="decision" value="aceptar" type="submit">Aceptar</button>
+              <button class="btn danger small" name="decision" value="rechazar" type="submit">Rechazar</button>
+            </form>
+            {% else %}{{ s.respuesta or '—' }}
+            {% if usuario.nivel == 3 and s.estado == 'Aceptada' %}
+            <br><a class="btn green small" href="{{ url_for('acervo.nuevo', solicitud=s.idSolicitudAdquisicion) }}">Dar
+              de alta en el acervo</a>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty">No hay solicitudes.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "partials/app_shell_end.html" %}{% endblock %}
