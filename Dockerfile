@@ -1,12 +1,11 @@
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV MS_REPO="https://microsoft.com"
+ENV MS_REPO="packages.microsoft.com"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     gnupg2 \
-    apt-transport-https \
     ca-certificates \
     unixodbc-dev \
     && curl -fsSL "https://${MS_REPO}/keys/microsoft.asc" | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
