@@ -5,16 +5,33 @@ from contextlib import closing, contextmanager
 import pyodbc
 
 
+def _escapar(valor):
+    """Envuelve valores en llaves para que caracteres como ';' o '}' no rompan la cadena ODBC."""
+    return "{" + str(valor).replace("}", "}}") + "}"
+
+
 def obtener_conexion():
-    # autocommit=True: cada procedimiento maneja su propia transacción
-    return pyodbc.connect(
-        "DRIVER={ODBC Driver 18 for SQL Server};"
-        f"SERVER={os.environ.get('DB_SERVER', 'localhost')};"
-        f"DATABASE={os.environ.get('DB_NAME', 'BibliotecaUTNG')};"
-        "Trusted_Connection=yes;"
-        "TrustServerCertificate=yes;",
-        autocommit=True,
+    driver = os.environ.get("DB_DRIVER", "ODBC Driver 18 for SQL Server")
+    confiar = os.environ.get("DB_TRUST_CERT", "yes")
+    servidor = os.environ.get("DB_SERVER", "localhost")
+    base_datos = os.environ.get("DB_NAME", "BibliotecaUTNG")
+
+    cadena = (
+        f"DRIVER={{{driver}}};"
+        f"SERVER={_escapar(servidor)};"
+        f"DATABASE={_escapar(base_datos)};"
+        f"Encrypt=yes;TrustServerCertificate={confiar};"
     )
+
+    if os.environ.get("DB_USER"):
+        usuario = _escapar(os.environ["DB_USER"])
+        contrasena = _escapar(os.environ["DB_PASSWORD"])
+        cadena += f"UID={usuario};PWD={contrasena};"
+    else:
+        cadena += "Trusted_Connection=yes;"
+
+    # autocommit=True: cada procedimiento maneja su propia transacción
+    return pyodbc.connect(cadena, autocommit=True, timeout=10)
 
 
 def _filas_a_dict(cursor):
@@ -70,7 +87,6 @@ def ejecutar_sp(nombre, entradas, salidas=None):
             return {}
         filas = _filas_a_dict(cur)
         return filas[0] if filas else {}
-
 
 
 @contextmanager

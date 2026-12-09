@@ -7,12 +7,17 @@ from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
-from routes import registrar_rutas          # noqa: E402  (después de cargar .env)
+from routes import registrar_rutas           # noqa: E402
 from routes.seguridad import usuario_actual  # noqa: E402
-from routes.formato import registrar_filtros  # noqa: E402
+from routes.formato import registrar_filtros # noqa: E402
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+
+# Toma la clave de las variables de entorno (Render o .env)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("Falta configurar la variable de entorno SECRET_KEY")
+
 CSRFProtect(app)
 
 registrar_rutas(app)
@@ -36,4 +41,6 @@ def no_encontrado(error):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    puerto = int(os.environ.get("PORT", 5000))
+    modo_debug = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="0.0.0.0", port=puerto, debug=modo_debug)
